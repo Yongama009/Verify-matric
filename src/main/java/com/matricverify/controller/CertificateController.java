@@ -23,6 +23,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -42,14 +43,18 @@ public class CertificateController {
     }
 
     @PostMapping("/upload")
-    public ResponseEntity<Certificate> upload(
+    public ResponseEntity<Map<String, Object>> upload(
             @RequestParam("matricRecordId") UUID matricRecordId,
             @RequestParam("file") MultipartFile file,
             Authentication authentication) {
         UUID userId = UUID.fromString(authentication.getName());
         Certificate certificate = certificateService.uploadCertificate(
                 userId, matricRecordId, file);
-        return ResponseEntity.status(HttpStatus.CREATED).body(certificate);
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
+                "id", certificate.getId(),
+                "fileName", certificate.getFileName(),
+                "mimeType", certificate.getMimeType(),
+                "sha256", certificate.getSha256()));
     }
 
     @GetMapping("/{certificateId}/download")
@@ -73,7 +78,7 @@ public class CertificateController {
     }
 
     @PostMapping("/matric-records")
-    public ResponseEntity<MatricRecord> createMatricRecord(
+    public ResponseEntity<Map<String, Object>> createMatricRecord(
             @RequestParam("examYear") Integer examYear,
             @RequestParam(value = "examType", required = false,
                     defaultValue = "NSC") String examType,
@@ -86,7 +91,10 @@ public class CertificateController {
         record.setUser(user);
         record.setExamYear(examYear);
         record.setExamType(examType);
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(matricRecordRepository.save(record));
+        MatricRecord saved = matricRecordRepository.save(record);
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
+                "id", saved.getId(),
+                "examYear", saved.getExamYear(),
+                "examType", saved.getExamType()));
     }
 }
